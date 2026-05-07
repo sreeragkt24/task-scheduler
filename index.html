@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow — Daily Task Manager</title>
+  <meta name="description" content="A beautiful daily task manager that sends email alerts for pending tasks. Stay organized and never miss a deadline." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- EmailJS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+</head>
+<body>
+
+  <!-- Animated Background -->
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+          <rect width="32" height="32" rx="8" fill="url(#logoGrad)"/>
+          <path d="M8 11h10M8 16h7M8 21h12" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="23" cy="11" r="2.5" fill="white"/>
+          <defs>
+            <linearGradient id="logoGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#6C63FF"/>
+              <stop offset="1" stop-color="#A855F7"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <span class="logo-text">TaskFlow</span>
+      </div>
+      <nav class="header-actions">
+        <button class="btn-icon" id="emailSettingsBtn" title="Email Settings" aria-label="Email alert settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+            <polyline points="22,6 12,13 2,6"/>
+          </svg>
+        </button>
+        <div class="stats-badge" id="pendingBadge" title="Pending tasks">
+          <span id="pendingCount">0</span> Pending
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <main class="main">
+    <div class="container">
+
+      <!-- Hero Section -->
+      <section class="hero">
+        <h1 class="hero-title">Your Daily Command Center</h1>
+        <p class="hero-subtitle">Organize tasks, set priorities, and get email reminders so nothing slips through.</p>
+        <div class="hero-stats">
+          <div class="stat-card" id="statTotal">
+            <span class="stat-number" id="totalCount">0</span>
+            <span class="stat-label">Total</span>
+          </div>
+          <div class="stat-card stat-completed" id="statCompleted">
+            <span class="stat-number" id="completedCount">0</span>
+            <span class="stat-label">Completed</span>
+          </div>
+          <div class="stat-card stat-pending" id="statPending">
+            <span class="stat-number" id="pendingStatCount">0</span>
+            <span class="stat-label">Pending</span>
+          </div>
+          <div class="stat-card stat-overdue" id="statOverdue">
+            <span class="stat-number" id="overdueCount">0</span>
+            <span class="stat-label">Overdue</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Add Task Panel -->
+      <section class="add-task-section">
+        <div class="panel glass-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add New Task
+            </h2>
+            <button class="btn-collapse" id="toggleAddTask" aria-expanded="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="18 15 12 9 6 15"/></svg>
+            </button>
+          </div>
+          <div class="panel-body" id="addTaskBody">
+            <form id="taskForm" novalidate>
+              <div class="form-grid">
+                <div class="form-group full-width">
+                  <label for="taskTitle">Task Title *</label>
+                  <input type="text" id="taskTitle" placeholder="What needs to be done?" maxlength="120" required />
+                </div>
+                <div class="form-group full-width">
+                  <label for="taskDesc">Description</label>
+                  <textarea id="taskDesc" placeholder="Add details, notes, or context…" rows="3" maxlength="500"></textarea>
+                </div>
+                <div class="form-group">
+                  <label for="taskCategory">Category</label>
+                  <div class="select-wrapper">
+                    <select id="taskCategory">
+                      <option value="personal">🏠 Personal</option>
+                      <option value="work">💼 Work</option>
+                      <option value="health">❤️ Health</option>
+                      <option value="learning">📚 Learning</option>
+                      <option value="finance">💰 Finance</option>
+                      <option value="other">📌 Other</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="taskPriority">Priority</label>
+                  <div class="select-wrapper">
+                    <select id="taskPriority">
+                      <option value="low">🟢 Low</option>
+                      <option value="medium" selected>🟡 Medium</option>
+                      <option value="high">🔴 High</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="taskDueDate">Due Date</label>
+                  <input type="date" id="taskDueDate" />
+                </div>
+                <div class="form-group">
+                  <label for="taskDueTime">Due Time</label>
+                  <input type="time" id="taskDueTime" />
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="button" class="btn btn-ghost" id="clearFormBtn">Clear</button>
+                <button type="submit" class="btn btn-primary" id="submitTaskBtn">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Add Task
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filters & Search -->
+      <section class="task-controls">
+        <div class="search-wrapper">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="searchInput" class="search-input" placeholder="Search tasks…" />
+          <button class="search-clear" id="searchClear" aria-label="Clear search">×</button>
+        </div>
+        <div class="filter-tabs" id="filterTabs">
+          <button class="filter-tab active" data-filter="all">All</button>
+          <button class="filter-tab" data-filter="pending">Pending</button>
+          <button class="filter-tab" data-filter="completed">Completed</button>
+          <button class="filter-tab" data-filter="overdue">Overdue</button>
+          <button class="filter-tab" data-filter="high">High Priority</button>
+        </div>
+        <div class="controls-right">
+          <div class="select-wrapper sort-wrapper">
+            <select id="sortSelect">
+              <option value="createdDesc">Newest First</option>
+              <option value="createdAsc">Oldest First</option>
+              <option value="dueAsc">Due Date ↑</option>
+              <option value="dueDesc">Due Date ↓</option>
+              <option value="priority">Priority</option>
+            </select>
+          </div>
+          <button class="btn btn-danger-ghost" id="clearAllBtn">Clear All</button>
+        </div>
+      </section>
+
+      <!-- Tasks List -->
+      <section class="tasks-section">
+        <div id="taskList" class="task-list"></div>
+        <div id="emptyState" class="empty-state hidden">
+          <div class="empty-icon">
+            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          </div>
+          <h3 id="emptyTitle">No tasks yet!</h3>
+          <p id="emptySubtitle">Add your first task above to get started.</p>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Email Settings Modal -->
+  <div class="modal-overlay" id="emailModal" role="dialog" aria-modal="true" aria-label="Email alert settings">
+    <div class="modal glass-panel">
+      <div class="modal-header">
+        <h2 class="modal-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          Email Alert Settings
+        </h2>
+        <button class="modal-close" id="closeEmailModal" aria-label="Close modal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <p>Uses <strong>EmailJS</strong> (free tier) to send email alerts. <a href="https://www.emailjs.com/" target="_blank" rel="noopener">Sign up for free →</a></p>
+        </div>
+        <div class="form-group">
+          <label for="ejsPublicKey">EmailJS Public Key</label>
+          <input type="text" id="ejsPublicKey" placeholder="e.g. user_xxxxxxxxxxxxxx" />
+        </div>
+        <div class="form-group">
+          <label for="ejsServiceId">Service ID</label>
+          <input type="text" id="ejsServiceId" placeholder="e.g. service_xxxxxxx" />
+        </div>
+        <div class="form-group">
+          <label for="ejsTemplateId">Template ID</label>
+          <input type="text" id="ejsTemplateId" placeholder="e.g. template_xxxxxxx" />
+        </div>
+        <div class="form-group">
+          <label for="alertEmail">Alert Email Address *</label>
+          <input type="email" id="alertEmail" placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="alertTime">Daily Alert Time</label>
+          <input type="time" id="alertTime" value="08:00" />
+          <small class="hint">You'll receive a daily morning digest of pending tasks.</small>
+        </div>
+        <div class="form-group toggle-group">
+          <label class="toggle-label">
+            <input type="checkbox" id="alertEnabled" />
+            <span class="toggle-slider"></span>
+            Enable Daily Email Alerts
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" id="cancelEmailSettings">Cancel</button>
+          <button class="btn btn-primary" id="saveEmailSettings">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Save Settings
+          </button>
+        </div>
+        <div id="emailTestArea" class="test-area hidden">
+          <button class="btn btn-outline" id="sendTestBtn">Send Test Email Now</button>
+          <button class="btn btn-outline" id="sendPendingNowBtn">Send Pending Tasks Now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Task Modal -->
+  <div class="modal-overlay" id="editModal" role="dialog" aria-modal="true" aria-label="Edit task">
+    <div class="modal glass-panel">
+      <div class="modal-header">
+        <h2 class="modal-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Edit Task
+        </h2>
+        <button class="modal-close" id="closeEditModal" aria-label="Close modal">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editTaskId" />
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label for="editTitle">Task Title *</label>
+            <input type="text" id="editTitle" maxlength="120" required />
+          </div>
+          <div class="form-group full-width">
+            <label for="editDesc">Description</label>
+            <textarea id="editDesc" rows="3" maxlength="500"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="editCategory">Category</label>
+            <div class="select-wrapper">
+              <select id="editCategory">
+                <option value="personal">🏠 Personal</option>
+                <option value="work">💼 Work</option>
+                <option value="health">❤️ Health</option>
+                <option value="learning">📚 Learning</option>
+                <option value="finance">💰 Finance</option>
+                <option value="other">📌 Other</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="editPriority">Priority</label>
+            <div class="select-wrapper">
+              <select id="editPriority">
+                <option value="low">🟢 Low</option>
+                <option value="medium">🟡 Medium</option>
+                <option value="high">🔴 High</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="editDueDate">Due Date</label>
+            <input type="date" id="editDueDate" />
+          </div>
+          <div class="form-group">
+            <label for="editDueTime">Due Time</label>
+            <input type="time" id="editDueTime" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" id="cancelEdit">Cancel</button>
+          <button class="btn btn-primary" id="saveEditBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Save Changes
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
